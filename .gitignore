@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.pytest_cache/
+backend/staticfiles/
+node_modules/
+frontend/dist/
+playwright-report/
+test-results/

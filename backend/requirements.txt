@@ -1,0 +1,14 @@
+# Versions verified in the local environment (Python 3.14.10, Kali).
+Django>=5.2,<5.3
+djangorestframework>=3.16,<3.19
+django-cors-headers>=4.6,<5
+dj-database-url>=2.3,<4
+psycopg[binary]>=3.2,<4
+numpy>=2.2,<3
+scipy>=1.15,<2
+pandas>=2.2,<3
+scikit-learn>=1.6,<2
+
+# Testing
+pytest>=8,<10
+pytest-django>=4.9,<5
