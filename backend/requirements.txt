@@ -8,6 +8,12 @@ numpy>=2.2,<3
 scipy>=1.15,<2
 pandas>=2.2,<3
 scikit-learn>=1.6,<2
+matplotlib>=3.10,<4
+seaborn>=0.13,<1
+xgboost>=3,<4
+lightgbm>=4,<5
+boto3>=1.35,<2
+shap>=0.46,<1
 
 # Testing
 pytest>=8,<10
