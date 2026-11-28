@@ -6,6 +6,7 @@ import { mainNav, otherNav } from "./components/layout/navigation";
 import { CardSkeleton } from "./components/ui/States";
 
 const Styleguide = lazy(() => import("./pages/styleguide/Styleguide"));
+const StudioPage = lazy(() => import("./pages/studio/StudioPage"));
 
 /** Placeholder for pages that are intentionally not built until the style guide is approved. */
 function NotBuilt() {
@@ -35,7 +36,8 @@ export default function App() {
       }
     >
       <Routes>
-        <Route path="/" element={<Navigate to="/styleguide" replace />} />
+        <Route path="/" element={<Navigate to="/studio" replace />} />
+        <Route path="/studio" element={<StudioPage />} />
         <Route path="/styleguide" element={<Styleguide />} />
         <Route path="*" element={<NotBuilt />} />
       </Routes>

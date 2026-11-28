@@ -89,7 +89,7 @@ export function Sidebar({ variant, onClose }: SidebarProps) {
       )}
     >
       <div className={cx("mb-6 flex items-center", compact ? "justify-center" : "justify-between gap-2 px-2")}>
-        <NavLink to="/styleguide" className="flex items-center gap-2.5 rounded-[10px] focus-visible:shadow-[var(--shadow-focus)]" aria-label="ProteinIQ home">
+        <NavLink to="/studio" className="flex items-center gap-2.5 rounded-[10px] focus-visible:shadow-[var(--shadow-focus)]" aria-label="ProteinIQ home">
           <LogoTile />
           {!compact && <span className="text-[18px] font-semibold text-ink-900">ProteinIQ</span>}
         </NavLink>

@@ -6,7 +6,8 @@ import { IconButton } from "./Button";
 
 export function Card({ className, children, ...rest }: HTMLAttributes<HTMLElement>) {
   return (
-    <section className={cx("rounded-card bg-surface p-5 shadow-card sm:p-6", className)} {...rest}>
+    // min-w-0: as a grid/flex item, never grow to fit wide content (tables scroll inside instead).
+    <section className={cx("min-w-0 rounded-card bg-surface p-5 shadow-card sm:p-6", className)} {...rest}>
       {children}
     </section>
   );
