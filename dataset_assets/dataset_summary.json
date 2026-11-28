@@ -1,0 +1,12 @@
+{
+  "respondents": 120,
+  "tasks": 960,
+  "choice_distribution": {
+    "B": 361,
+    "A": 439,
+    "none": 160
+  },
+  "none_rate": 0.16666666666666666,
+  "duplicate_responder_codes": 0,
+  "missing_answers": 0
+}

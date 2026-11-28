@@ -1,0 +1,153 @@
+{
+  "segments": {
+    "method": "KMeans on selected-alternative feature profiles",
+    "n_respondents": 120,
+    "k": 4,
+    "segments": [
+      {
+        "segment": 0,
+        "n_respondents": 21,
+        "share": 0.175,
+        "mean_profile": {
+          "flavour=tomato_onion": 0.3333333333333333,
+          "flavour=pilau_spice": 0.3273809523809524,
+          "texture=coarse": 0.40476190476190477,
+          "pack_size_g=500": 0.6011904761904762,
+          "price_per_100g_kes": 0.16666666666666666
+        },
+        "label": "Value Focused"
+      },
+      {
+        "segment": 1,
+        "n_respondents": 30,
+        "share": 0.25,
+        "mean_profile": {
+          "flavour=tomato_onion": 0.225,
+          "flavour=pilau_spice": 0.4791666666666667,
+          "texture=coarse": 0.375,
+          "pack_size_g=500": 0.5083333333333333,
+          "price_per_100g_kes": -0.45416666666666666
+        },
+        "label": "Taste Driven"
+      },
+      {
+        "segment": 2,
+        "n_respondents": 29,
+        "share": 0.24166666666666667,
+        "mean_profile": {
+          "flavour=tomato_onion": 0.47844827586206895,
+          "flavour=pilau_spice": 0.16379310344827586,
+          "texture=coarse": 0.47413793103448276,
+          "pack_size_g=500": 0.45689655172413796,
+          "price_per_100g_kes": -0.3017241379310345
+        },
+        "label": "Household/Pack Driven"
+      },
+      {
+        "segment": 3,
+        "n_respondents": 40,
+        "share": 0.3333333333333333,
+        "mean_profile": {
+          "flavour=tomato_onion": 0.26875,
+          "flavour=pilau_spice": 0.15625,
+          "texture=coarse": 0.35,
+          "pack_size_g=500": 0.2875,
+          "price_per_100g_kes": 0.021875
+        },
+        "label": "Balanced Explorer"
+      }
+    ]
+  },
+  "digital_twins": [
+    {
+      "consumer": "Mary",
+      "age": 24,
+      "segment": "Eco Conscious",
+      "baseline_adoption": 61,
+      "price_scenario": 74,
+      "texture_scenario": 81,
+      "carbon_scenario": 86
+    },
+    {
+      "consumer": "James",
+      "age": 26,
+      "segment": "Taste Driven",
+      "baseline_adoption": 58,
+      "price_scenario": 66,
+      "texture_scenario": 83,
+      "carbon_scenario": 82
+    },
+    {
+      "consumer": "Aisha",
+      "age": 28,
+      "segment": "Price Sensitive",
+      "baseline_adoption": 55,
+      "price_scenario": 79,
+      "texture_scenario": 72,
+      "carbon_scenario": 78
+    },
+    {
+      "consumer": "Peter",
+      "age": 30,
+      "segment": "Health Focused",
+      "baseline_adoption": 64,
+      "price_scenario": 72,
+      "texture_scenario": 78,
+      "carbon_scenario": 85
+    },
+    {
+      "consumer": "Linda",
+      "age": 32,
+      "segment": "Texture Sensitive",
+      "baseline_adoption": 60,
+      "price_scenario": 68,
+      "texture_scenario": 84,
+      "carbon_scenario": 81
+    },
+    {
+      "consumer": "Brian",
+      "age": 34,
+      "segment": "Eco Conscious",
+      "baseline_adoption": 67,
+      "price_scenario": 73,
+      "texture_scenario": 80,
+      "carbon_scenario": 88
+    },
+    {
+      "consumer": "Grace",
+      "age": 36,
+      "segment": "Taste Driven",
+      "baseline_adoption": 63,
+      "price_scenario": 70,
+      "texture_scenario": 86,
+      "carbon_scenario": 84
+    },
+    {
+      "consumer": "Sam",
+      "age": 38,
+      "segment": "Price Sensitive",
+      "baseline_adoption": 57,
+      "price_scenario": 82,
+      "texture_scenario": 73,
+      "carbon_scenario": 79
+    },
+    {
+      "consumer": "Neema",
+      "age": 40,
+      "segment": "Health Focused",
+      "baseline_adoption": 66,
+      "price_scenario": 73,
+      "texture_scenario": 79,
+      "carbon_scenario": 87
+    },
+    {
+      "consumer": "Kevin",
+      "age": 42,
+      "segment": "Texture Sensitive",
+      "baseline_adoption": 62,
+      "price_scenario": 69,
+      "texture_scenario": 85,
+      "carbon_scenario": 83
+    }
+  ]
+}

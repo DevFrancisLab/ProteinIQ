@@ -8,7 +8,13 @@ from products.models import ProductConcept, ProductIdea
 from research.models import ResearchDataset
 
 from . import services
-from .models import AnalysisRun
+from .models import AnalysisRun, ModelVersion
+from ml_engine.bedrock_agent import bedrock_recommendation
+from ml_engine.digital_twin import market_simulation, segment_choice_profiles
+from ml_engine.digital_twin import bootstrap_choice_shares
+from ml_engine.knowledge_base import retrieve
+from research.services import data_source, task_records
+from research.models import ChoiceTask, ConsumerResponse
 
 MODEL_FIELD_TO_INPUT = {"price_per_100g_kes": "price_kes"}
 
@@ -148,3 +154,190 @@ def history_detail(request, pk: int):
     if run is None:
         return Response({"detail": "Analysis not found."}, status=404)
     return Response({"analysis_id": run.id, "created_at": run.created_at, **run.prediction_output})
+
+
+class SimulationSerializer(serializers.Serializer):
+    concepts = InlineConceptSerializer(many=True)
+    n_sims = serializers.IntegerField(min_value=100, max_value=10000, default=1000)
+    coefficient_uncertainty = serializers.FloatField(min_value=0.0, max_value=1.0, default=0.10)
+    seed = serializers.IntegerField(min_value=0, max_value=2147483647, default=42)
+
+    def validate_concepts(self, value):
+        if not 2 <= len(value) <= 3:
+            raise serializers.ValidationError("Compare 2 or 3 concepts.")
+        return value
+
+
+@api_view(["POST"])
+def simulate(request):
+    ser = SimulationSerializer(data=request.data)
+    ser.is_valid(raise_exception=True)
+    try:
+        mv, trained = services.active_model()
+    except services.NoActiveModel:
+        return Response({"detail": "No trained model."}, status=409)
+
+    concepts = ser.validated_data["concepts"]
+    for i, concept in enumerate(concepts):
+        errs = validate_alternative(trained.spec, concept)
+        if errs:
+            raise ValidationError({"concepts": {
+                str(i): {MODEL_FIELD_TO_INPUT.get(k, k): [v] for k, v in errs.items()}
+            }})
+    alternatives = [{k: c[k] for k in ("flavour", "texture", "pack_size_g", "price_per_100g_kes")}
+                    for c in concepts]
+    simulation = market_simulation(
+        trained.params,
+        trained.spec,
+        alternatives,
+        n_sims=ser.validated_data["n_sims"],
+        coefficient_uncertainty=ser.validated_data["coefficient_uncertainty"],
+        seed=ser.validated_data["seed"],
+    )
+    results = []
+    for index, name_summary in enumerate(simulation["shares"]):
+        if index < len(concepts):
+            name = concepts[index].get("name") or f"Concept {index + 1}"
+        else:
+            name = "none"
+        results.append({
+            "name": name,
+            "mean_share": name_summary.mean_share,
+            "lower_95": name_summary.lower_share,
+            "upper_95": name_summary.upper_share,
+        })
+    return Response({
+        "model_version": mv.version,
+        "method": "coefficient perturbation sensitivity",
+        "n_sims": ser.validated_data["n_sims"],
+        "coefficient_uncertainty": ser.validated_data["coefficient_uncertainty"],
+        "caveat": "Approximate sensitivity, not a Bayesian posterior or real market forecast.",
+        "results": results,
+        "data_source": data_source(mv.dataset),
+    })
+
+
+class SegmentSerializer(serializers.Serializer):
+    k = serializers.IntegerField(min_value=2, max_value=6, default=3)
+    seed = serializers.IntegerField(min_value=0, max_value=2147483647, default=42)
+
+
+@api_view(["POST"])
+def segments(request):
+    ser = SegmentSerializer(data=request.data)
+    ser.is_valid(raise_exception=True)
+    try:
+        mv, trained = services.active_model()
+    except services.NoActiveModel:
+        return Response({"detail": "No trained model."}, status=409)
+    try:
+        result = segment_choice_profiles(
+            task_records(mv.dataset),
+            trained.spec,
+            k=ser.validated_data["k"],
+            seed=ser.validated_data["seed"],
+        )
+    except ValueError as exc:
+        raise ValidationError({"k": [str(exc)]})
+    return Response({
+        "model_version": mv.version,
+        "data_source": data_source(mv.dataset),
+        "caveat": "Descriptive choice clusters, not real consumer demographic segments.",
+        **result,
+    })
+
+
+class BootstrapSerializer(serializers.Serializer):
+    concepts = InlineConceptSerializer(many=True)
+    n_bootstrap = serializers.IntegerField(min_value=100, max_value=500, default=200)
+    seed = serializers.IntegerField(min_value=0, max_value=2147483647, default=42)
+
+    def validate_concepts(self, value):
+        if not 2 <= len(value) <= 3:
+            raise serializers.ValidationError("Compare 2 or 3 concepts.")
+        return value
+
+
+@api_view(["POST"])
+def bootstrap(request):
+    ser = BootstrapSerializer(data=request.data)
+    ser.is_valid(raise_exception=True)
+    try:
+        mv, trained = services.active_model()
+    except services.NoActiveModel:
+        return Response({"detail": "No trained model."}, status=409)
+
+    concepts = ser.validated_data["concepts"]
+    alternatives = []
+    for i, concept in enumerate(concepts):
+        errs = validate_alternative(trained.spec, concept)
+        if errs:
+            raise ValidationError({"concepts": {
+                str(i): {MODEL_FIELD_TO_INPUT.get(k, k): [v] for k, v in errs.items()}
+            }})
+        alternatives.append({
+            "name": concept.get("name") or f"Concept {i + 1}",
+            "flavour": concept["flavour"],
+            "texture": concept["texture"],
+            "pack_size_g": concept["pack_size_g"],
+            "price_per_100g_kes": concept["price_per_100g_kes"],
+        })
+    result = bootstrap_choice_shares(
+        task_records(mv.dataset),
+        trained.spec,
+        alternatives,
+        n_bootstrap=ser.validated_data["n_bootstrap"],
+        seed=ser.validated_data["seed"],
+    )
+    return Response({
+        "model_version": mv.version,
+        "data_source": data_source(mv.dataset),
+        "caveat": "Respondent bootstrap resamples complete respondents, but remains dependent on the synthetic or survey dataset.",
+        **result,
+    })
+
+
+@api_view(["GET"])
+def dashboard(request):
+    active = services.active_model()[0] if ModelVersion.objects.filter(is_active=True).exists() else None
+    datasets = ResearchDataset.objects.count()
+    respondents = ConsumerResponse.objects.count()
+    tasks = ChoiceTask.objects.count()
+    runs = AnalysisRun.objects.count()
+    return Response({
+        "datasets": datasets,
+        "respondents": respondents,
+        "choice_tasks": tasks,
+        "analysis_runs": runs,
+        "active_model": active.version if active else None,
+        "synthetic_runs": AnalysisRun.objects.filter(data_type="synthetic").count(),
+        "real_runs": AnalysisRun.objects.filter(data_type="real").count(),
+    })
+
+
+class AgentSerializer(serializers.Serializer):
+    query = serializers.CharField(max_length=500)
+
+
+@api_view(["POST"])
+def agent(request):
+    ser = AgentSerializer(data=request.data)
+    ser.is_valid(raise_exception=True)
+    evidence = {}
+    try:
+        mv, trained = services.active_model()
+        evidence = {
+            "model_version": mv.version,
+            "data_source": data_source(mv.dataset),
+            "evaluation": mv.evaluation,
+            "coefficients": trained.coefficients(),
+        }
+    except services.NoActiveModel:
+        evidence = {"active_model": None, "requirement": "Train a model before recommendation."}
+    retrieved = retrieve(ser.validated_data["query"])
+    answer = bedrock_recommendation(
+        ser.validated_data["query"],
+        evidence,
+        retrieved,
+    )
+    return Response(answer)

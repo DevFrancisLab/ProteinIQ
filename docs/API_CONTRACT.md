@@ -201,3 +201,39 @@ Fields added during implementation, on top of the shapes above:
 - `analysis/compare/` adds `model_type`, `none_utility`, `part_worths`, `recommendations` (every rule that fired; `recommendation` is the first), and per result `attributes` and `price_sensitivity` (the concept's share across KES 90–150 per 100 g in steps of 10).
 - Compare validation errors are keyed by concept index: `{"errors": {"concepts": {"1": {"price_kes": ["..."]}}}}`.
 - `DELETE /research/datasets/{id}/?confirm=true` returns 409 when a trained model uses the dataset.
+
+## Hackathon extensions
+
+### `POST /analysis/simulate/`
+
+Runs a CPU-only coefficient-sensitivity market simulation.
+
+```json
+{
+  "concepts": [
+    {"name":"A","flavour":"plain","texture":"fine","pack_size_g":250,"price_kes":225,"prep_time_min":10},
+    {"name":"B","flavour":"tomato_onion","texture":"coarse","pack_size_g":500,"price_kes":600,"prep_time_min":15}
+  ],
+  "n_sims": 1000,
+  "coefficient_uncertainty": 0.10,
+  "seed": 42
+}
+```
+
+The response contains median, 2.5% and 97.5% share sensitivity bands and explicitly states that these are not a Bayesian posterior or market forecast.
+
+### `POST /analysis/segments/`
+
+Returns KMeans clusters based on selected-alternative choice profiles. It is not demographic segmentation and does not infer identity.
+
+### `GET /analysis/dashboard/`
+
+Returns dataset, respondent, choice-task, analysis-run and active-model counts.
+
+### `POST /analysis/agent/`
+
+Accepts `{"query":"..."}`. It retrieves local project evidence and, when `BEDROCK_MODEL_ID` and AWS credentials are configured, calls Bedrock using AWS Bedrock Converse. Otherwise it returns a clearly labelled local fallback.
+
+### `POST /analysis/bootstrap/`
+
+Resamples complete respondents and refits the conditional logit. Accepted parameters are `concepts`, `n_bootstrap` (100–500) and `seed`. The response contains each concept's median adoption probability and 2.5%/97.5% bounds. Synthetic or real survey provenance is returned in `data_source`, and all intervals include the caveat that they inherit dataset bias.
