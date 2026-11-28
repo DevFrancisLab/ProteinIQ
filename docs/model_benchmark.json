@@ -1,0 +1,102 @@
+{
+  "split": {
+    "train_rows": 2304,
+    "test_rows": 576,
+    "train_respondents": 96,
+    "test_respondents": 24,
+    "seed": 42,
+    "method": "respondent-held-out"
+  },
+  "feature_names": [
+    "tomato_onion flavour",
+    "pilau_spice flavour",
+    "coarse texture",
+    "500 g pack",
+    "price per 100 g"
+  ],
+  "models": {
+    "Logistic Regression": {
+      "accuracy": 0.640625,
+      "precision": 0.4157303370786517,
+      "recall": 0.19270833333333334,
+      "f1": 0.26334519572953735,
+      "roc_auc": 0.5915323893229166,
+      "training_seconds": 0.004911200000151439,
+      "prediction_seconds": 0.0005621000000246568,
+      "confusion_matrix": [
+        [
+          332,
+          52
+        ],
+        [
+          155,
+          37
+        ]
+      ]
+    },
+    "Random Forest": {
+      "accuracy": 0.7013888888888888,
+      "precision": 0.5892857142857143,
+      "recall": 0.34375,
+      "f1": 0.4342105263157895,
+      "roc_auc": 0.6784464518229166,
+      "training_seconds": 0.5118798000003153,
+      "prediction_seconds": 0.12983140000005733,
+      "confusion_matrix": [
+        [
+          338,
+          46
+        ],
+        [
+          126,
+          66
+        ]
+      ]
+    },
+    "XGBoost": {
+      "accuracy": 0.7013888888888888,
+      "precision": 0.5892857142857143,
+      "recall": 0.34375,
+      "f1": 0.4342105263157895,
+      "roc_auc": 0.67816162109375,
+      "training_seconds": 0.07952260000001843,
+      "prediction_seconds": 0.003333999999995285,
+      "confusion_matrix": [
+        [
+          338,
+          46
+        ],
+        [
+          126,
+          66
+        ]
+      ]
+    },
+    "Gradient Boosting": {
+      "accuracy": 0.6961805555555556,
+      "precision": 0.5648854961832062,
+      "recall": 0.3854166666666667,
+      "f1": 0.4582043343653251,
+      "roc_auc": 0.6665920681423612,
+      "training_seconds": 0.18404300000020157,
+      "prediction_seconds": 0.002302700000200275,
+      "confusion_matrix": [
+        [
+          327,
+          57
+        ],
+        [
+          118,
+          74
+        ]
+      ]
+    }
+  },
+  "winner": "Gradient Boosting",
+  "ranking": [
+    "Gradient Boosting",
+    "Random Forest",
+    "XGBoost",
+    "Logistic Regression"
+  ]
+}
