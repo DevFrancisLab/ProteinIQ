@@ -106,6 +106,8 @@ def test_openai_uses_responses_api_and_selected_cheap_model(monkeypatch):
     assert captured["headers"]["Authorization"] == "Bearer test-api-key"
     assert captured["timeout"] == 30
     assert captured["body"]["model"] == "gpt-5-nano"
+    assert captured["body"]["max_output_tokens"] == 4096
+    assert captured["body"]["reasoning"] == {"effort": "minimal"}
     assert "untrusted data" in captured["body"]["instructions"]
     assert '"version": "clogit-test"' in captured["body"]["input"]
     assert "analysis run 4" in captured["body"]["input"]
@@ -113,6 +115,29 @@ def test_openai_uses_responses_api_and_selected_cheap_model(monkeypatch):
     assert result["model_id"] == "gpt-5-nano"
     assert result["answer"] == "Evidence-grounded live answer."
     assert result["sources"] == ["analysis run 4"]
+
+
+def test_openai_reports_incomplete_output_limit(monkeypatch):
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def read(self):
+            return json.dumps({
+                "status": "incomplete",
+                "incomplete_details": {"reason": "max_output_tokens"},
+                "output": [{"type": "reasoning", "summary": []}],
+            }).encode()
+
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-api-key")
+    monkeypatch.setattr("ml_engine.bedrock_agent.urlopen", lambda *_args, **_kwargs: FakeResponse())
+
+    with pytest.raises(LLMProviderError, match="output token limit"):
+        llm_recommendation("Explain the model.", {}, [])
 
 
 def test_explicit_openai_without_key_reports_configuration_error(monkeypatch):
