@@ -176,3 +176,69 @@ def test_trained_model_round_trips(model):
     restored = TrainedModel.from_dict(model.to_dict())
     np.testing.assert_allclose(restored.params, model.params)
     assert restored.spec == model.spec
+
+
+def test_enhanced_features_preserve_baseline_width_plus_interactions():
+    from ml_engine.feature_engineering import enhanced_alternative_features
+
+    rows = [alt("pilau_spice", "coarse", 500, 150.0), alt()]
+    encoded = enhanced_alternative_features(SPEC, rows)
+    assert encoded.shape == (2, SPEC.n_features + 4)
+
+
+def test_residue_feature_encoder_is_a_fixed_vector_per_residue():
+    from ml_engine.feature_engineering import encode_residue_window
+
+    encoded = encode_residue_window("AD?")
+    assert encoded.shape == (3, 5)
+    np.testing.assert_allclose(encoded[2], np.zeros(5))
+
+
+def test_market_simulation_is_bounded_and_reproducible(synthetic_tasks):
+    from ml_engine.digital_twin import market_simulation
+    from ml_engine.pipeline import train_model
+
+    trained = train_model(SPEC, synthetic_tasks)
+    result = market_simulation(
+        trained.params,
+        trained.spec,
+        [alt(), alt("tomato_onion", "coarse", 500, 150.0)],
+        n_sims=200,
+        seed=7,
+    )
+    again = market_simulation(
+        trained.params,
+        trained.spec,
+        [alt(), alt("tomato_onion", "coarse", 500, 150.0)],
+        n_sims=200,
+        seed=7,
+    )
+    first = [dat.__dict__ for dat in result["shares"]]
+    second = [dat.__dict__ for dat in again["shares"]]
+    assert first == second
+    assert all(0 <= dat.lower_share <= dat.mean_share <= dat.upper_share <= 1
+               for dat in result["shares"])
+
+
+def test_choice_segments_require_enough_respondents(synthetic_tasks):
+    from ml_engine.digital_twin import segment_choice_profiles
+
+    result = segment_choice_profiles(synthetic_tasks, SPEC, k=3, seed=3)
+    assert result["n_respondents"] == 120
+    assert sum(segment["n_respondents"] for segment in result["segments"]) == 120
+
+
+def test_bootstrap_choice_shares_are_bounded(synthetic_tasks):
+    from ml_engine.digital_twin import bootstrap_choice_shares
+
+    result = bootstrap_choice_shares(
+        synthetic_tasks,
+        SPEC,
+        [alt(), alt("tomato_onion", "coarse", 500, 150.0)],
+        n_bootstrap=100,
+        seed=11,
+    )
+    assert result["n_bootstrap"] == 100
+    assert len(result["shares"]) == 3
+    for share in result["shares"]:
+        assert 0 <= share["lower_95"] <= share["adoption_probability"] <= share["upper_95"] <= 1

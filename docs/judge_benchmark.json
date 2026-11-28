@@ -1,0 +1,218 @@
+{
+  "models": {
+    "split": {
+      "train_rows": 2304,
+      "test_rows": 576,
+      "train_respondents": 96,
+      "test_respondents": 24,
+      "seed": 42,
+      "method": "respondent-held-out"
+    },
+    "feature_names": [
+      "tomato_onion flavour",
+      "pilau_spice flavour",
+      "coarse texture",
+      "500 g pack",
+      "price per 100 g"
+    ],
+    "models": {
+      "Logistic Regression": {
+        "accuracy": 0.640625,
+        "precision": 0.4157303370786517,
+        "recall": 0.19270833333333334,
+        "f1": 0.26334519572953735,
+        "roc_auc": 0.5915323893229166,
+        "training_seconds": 0.004911200000151439,
+        "prediction_seconds": 0.0005621000000246568,
+        "confusion_matrix": [
+          [
+            332,
+            52
+          ],
+          [
+            155,
+            37
+          ]
+        ]
+      },
+      "Random Forest": {
+        "accuracy": 0.7013888888888888,
+        "precision": 0.5892857142857143,
+        "recall": 0.34375,
+        "f1": 0.4342105263157895,
+        "roc_auc": 0.6784464518229166,
+        "training_seconds": 0.5118798000003153,
+        "prediction_seconds": 0.12983140000005733,
+        "confusion_matrix": [
+          [
+            338,
+            46
+          ],
+          [
+            126,
+            66
+          ]
+        ]
+      },
+      "XGBoost": {
+        "accuracy": 0.7013888888888888,
+        "precision": 0.5892857142857143,
+        "recall": 0.34375,
+        "f1": 0.4342105263157895,
+        "roc_auc": 0.67816162109375,
+        "training_seconds": 0.07952260000001843,
+        "prediction_seconds": 0.003333999999995285,
+        "confusion_matrix": [
+          [
+            338,
+            46
+          ],
+          [
+            126,
+            66
+          ]
+        ]
+      },
+      "Gradient Boosting": {
+        "accuracy": 0.6961805555555556,
+        "precision": 0.5648854961832062,
+        "recall": 0.3854166666666667,
+        "f1": 0.4582043343653251,
+        "roc_auc": 0.6665920681423612,
+        "training_seconds": 0.18404300000020157,
+        "prediction_seconds": 0.002302700000200275,
+        "confusion_matrix": [
+          [
+            327,
+            57
+          ],
+          [
+            118,
+            74
+          ]
+        ]
+      }
+    },
+    "winner": "Gradient Boosting",
+    "ranking": [
+      "Gradient Boosting",
+      "Random Forest",
+      "XGBoost",
+      "Logistic Regression"
+    ]
+  },
+  "native_feature_importance": {
+    "Random Forest": [
+      {
+        "feature": "price per 100 g",
+        "importance": 0.5923734393549365
+      },
+      {
+        "feature": "tomato_onion flavour",
+        "importance": 0.17111244028295702
+      },
+      {
+        "feature": "500 g pack",
+        "importance": 0.0891561378169186
+      },
+      {
+        "feature": "coarse texture",
+        "importance": 0.08669191689333484
+      },
+      {
+        "feature": "pilau_spice flavour",
+        "importance": 0.06066606565185302
+      }
+    ],
+    "XGBoost": [
+      {
+        "feature": "price per 100 g",
+        "importance": 0.5095904469490051
+      },
+      {
+        "feature": "tomato_onion flavour",
+        "importance": 0.23142850399017334
+      },
+      {
+        "feature": "pilau_spice flavour",
+        "importance": 0.09857086092233658
+      },
+      {
+        "feature": "coarse texture",
+        "importance": 0.08797997981309891
+      },
+      {
+        "feature": "500 g pack",
+        "importance": 0.07243022322654724
+      }
+    ]
+  },
+  "local_explanations": [
+    {
+      "type": "accepted",
+      "predicted_probability": 0.7868300676345825,
+      "features": {
+        "tomato_onion flavour": -0.5136640880889168,
+        "pilau_spice flavour": 1.8614822800847888,
+        "coarse texture": 1.421147156294092,
+        "500 g pack": 1.4100804403469718,
+        "price per 100 g": 0.15436548617886262
+      },
+      "top_shap_drivers": [
+        {
+          "feature": "price per 100 g",
+          "shap": 1.1776739358901978
+        },
+        {
+          "feature": "pilau_spice flavour",
+          "shap": 0.4401291310787201
+        },
+        {
+          "feature": "coarse texture",
+          "shap": 0.32420215010643005
+        },
+        {
+          "feature": "500 g pack",
+          "shap": 0.13392393290996552
+        },
+        {
+          "feature": "tomato_onion flavour",
+          "shap": -0.07388769835233688
+        }
+      ]
+    },
+    {
+      "type": "rejected",
+      "predicted_probability": 0.07112167775630951,
+      "features": {
+        "tomato_onion flavour": -0.5136640880889168,
+        "pilau_spice flavour": -0.5372062955949392,
+        "coarse texture": -0.7036568982818897,
+        "500 g pack": -0.7091793995482815,
+        "price per 100 g": 1.1464382341735613
+      },
+      "top_shap_drivers": [
+        {
+          "feature": "price per 100 g",
+          "shap": -0.72315514087677
+        },
+        {
+          "feature": "tomato_onion flavour",
+          "shap": -0.4061566889286041
+        },
+        {
+          "feature": "coarse texture",
+          "shap": -0.28448686003685
+        },
+        {
+          "feature": "500 g pack",
+          "shap": -0.24288269877433777
+        },
+        {
+          "feature": "pilau_spice flavour",
+          "shap": -0.21678628027439117
+        }
+      ]
+    }
+  ]
+}
