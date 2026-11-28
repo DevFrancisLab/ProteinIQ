@@ -5,6 +5,12 @@ import { defineConfig } from "@playwright/test";
  * Frontend: production build served by `vite preview`, proxying /api to an E2E Django server.
  * Backend: Django on :8001 against the separate proteiniq_e2e database (never the dev database).
  */
+/** Set E2E_BASE_URL to test an already-running deployment (e.g. local gunicorn or the live demo); no servers are started. */
+const EXTERNAL = process.env.E2E_BASE_URL;
+// Automated tests create records, so they may only target local servers, never the public demo.
+if (EXTERNAL && !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(EXTERNAL)) {
+  throw new Error(`E2E_BASE_URL must be a local server, got ${EXTERNAL}. Never run automated tests against production.`);
+}
 const E2E_DB = process.env.E2E_DATABASE_URL ?? "postgres://kali@localhost:5433/proteiniq_e2e";
 
 export default defineConfig({
@@ -15,10 +21,10 @@ export default defineConfig({
   workers: 1,
   reporter: [["list"]],
   use: {
-    baseURL: "http://127.0.0.1:4173",
+    baseURL: EXTERNAL ?? "http://127.0.0.1:4173",
     launchOptions: { executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium" },
   },
-  webServer: [
+  webServer: EXTERNAL ? undefined : [
     {
       command: "../backend/.venv/bin/python ../backend/manage.py runserver 127.0.0.1:8001 --noreload",
       url: "http://127.0.0.1:8001/api/v1/health/",

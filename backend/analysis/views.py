@@ -1,11 +1,21 @@
 from rest_framework import generics, serializers, status
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from ml_engine.features import price_per_100g, validate_alternative
 from products.models import ProductConcept, ProductIdea
 from research.models import ResearchDataset
+
+from config.throttles import (
+    BootstrapThrottle,
+    CompareThrottle,
+    DashboardThrottle,
+    ResearchUnlocked,
+    SimulationThrottle,
+    TrainThrottle,
+    WriteThrottle,
+)
 
 from . import services
 from .models import AnalysisRun, ModelVersion
@@ -64,6 +74,8 @@ class TrainSerializer(serializers.Serializer):
 
 
 @api_view(["POST"])
+@permission_classes([ResearchUnlocked])
+@throttle_classes([WriteThrottle, TrainThrottle])
 def train(request):
     ser = TrainSerializer(data=request.data)
     ser.is_valid(raise_exception=True)
@@ -87,6 +99,7 @@ def model(request):
 
 
 @api_view(["POST"])
+@throttle_classes([CompareThrottle])
 def compare(request):
     ser = CompareSerializer(data=request.data)
     ser.is_valid(raise_exception=True)
@@ -169,6 +182,7 @@ class SimulationSerializer(serializers.Serializer):
 
 
 @api_view(["POST"])
+@throttle_classes([SimulationThrottle])
 def simulate(request):
     ser = SimulationSerializer(data=request.data)
     ser.is_valid(raise_exception=True)
@@ -223,6 +237,7 @@ class SegmentSerializer(serializers.Serializer):
 
 
 @api_view(["POST"])
+@throttle_classes([SimulationThrottle])
 def segments(request):
     ser = SegmentSerializer(data=request.data)
     ser.is_valid(raise_exception=True)
@@ -259,6 +274,7 @@ class BootstrapSerializer(serializers.Serializer):
 
 
 @api_view(["POST"])
+@throttle_classes([BootstrapThrottle])
 def bootstrap(request):
     ser = BootstrapSerializer(data=request.data)
     ser.is_valid(raise_exception=True)
@@ -298,6 +314,7 @@ def bootstrap(request):
 
 
 @api_view(["GET"])
+@throttle_classes([DashboardThrottle])
 def dashboard(request):
     active = services.active_model()[0] if ModelVersion.objects.filter(is_active=True).exists() else None
     datasets = ResearchDataset.objects.count()
@@ -320,6 +337,7 @@ class AgentSerializer(serializers.Serializer):
 
 
 @api_view(["POST"])
+@throttle_classes([SimulationThrottle])
 def agent(request):
     ser = AgentSerializer(data=request.data)
     ser.is_valid(raise_exception=True)

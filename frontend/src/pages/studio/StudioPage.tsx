@@ -67,6 +67,7 @@ export default function StudioPage() {
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<ApiError | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
+  const [slow, setSlow] = useState(false);
 
   const setQuery = useCallback(
     (next: { idea?: number; compare?: number[] }) => {
@@ -83,26 +84,36 @@ export default function StudioPage() {
 
   const loadBase = useCallback(async () => {
     setLoadError(null);
+    // All three in parallel; a missing model (404) is a normal state, not a load error.
+    const modelReq = api.model().then(
+      (m) => ({ m, missing: false }),
+      (e: ApiError) => {
+        if (e.status === 404) return { m: null, missing: true };
+        throw e;
+      },
+    );
     try {
-      const [ideaPage, m] = await Promise.all([api.listProducts(), api.conceptMetadata()]);
+      const [ideaPage, m, modelRes] = await Promise.all([api.listProducts(), api.conceptMetadata(), modelReq]);
+      setModel(modelRes.m);
+      setNoModel(modelRes.missing);
       setIdeas(ideaPage.results);
       setMeta(m);
     } catch (e) {
       setLoadError(e as ApiError);
-      return;
-    }
-    try {
-      setModel(await api.model());
-      setNoModel(false);
-    } catch (e) {
-      if ((e as ApiError).status === 404) setNoModel(true);
-      else setLoadError(e as ApiError);
     }
   }, []);
 
   useEffect(() => {
     void loadBase();
   }, [loadBase]);
+
+  // The free demo server sleeps when idle; explain a slow first load instead of showing a silent skeleton.
+  const loading = !loadError && (!ideas || !meta);
+  useEffect(() => {
+    if (!loading) return setSlow(false);
+    const t = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(t);
+  }, [loading]);
 
   // Default to the first idea when none is chosen.
   useEffect(() => {
@@ -215,6 +226,11 @@ export default function StudioPage() {
   } else if (!ideas || !meta) {
     body = (
       <Card>
+        {slow && (
+          <p role="status" className="mb-4 text-body text-ink-700">
+            Waking up the demo server. The free hosting tier sleeps when idle, so the first load can take up to a minute.
+          </p>
+        )}
         <CardSkeleton label="Loading Product Studio" />
       </Card>
     );

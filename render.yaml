@@ -1,0 +1,30 @@
+# Render Blueprint: ONE free web service running the Django REST API with the ML engine in-process.
+# Frontend: Cloudflare (separate). Database: Neon PostgreSQL (separate, free). No FastAPI, no AWS.
+# Free plan has no shell or pre-deploy step: migrations and the demo seed are run once, manually, after approval
+# (see the deployment steps). autoDeploy is off so nothing deploys without a deliberate action.
+services:
+  - type: web
+    name: proteiniq-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60 --access-logfile -
+    healthCheckPath: /api/v1/health/
+    autoDeploy: false
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8" # keep in sync with backend/.python-version
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false # Neon direct connection string with ?sslmode=require. Dashboard only, never Git.
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false # exact frontend origin, e.g. https://proteiniq.francmaki14.workers.dev
+      - key: DEMO_LOCK_RESEARCH
+        value: "true" # blocks retraining, CSV import and dataset deletion on the public demo
+      - key: NUM_PROXIES
+        value: "1" # Render's proxy: throttle by the real client IP
+      # ALLOWED_HOSTS: Render's RENDER_EXTERNAL_HOSTNAME is added automatically (config/settings.py).

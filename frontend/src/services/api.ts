@@ -22,6 +22,12 @@ const BASE = `${(import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "")}/ap
 
 export type FieldErrors = Record<string, string[]>;
 
+export const NOT_API_MESSAGE =
+  "Can't reach the ProteinIQ API: the server returned a web page instead of data. The demo server may be misconfigured or still starting.";
+
+/** The API origin this build talks to ("" = same origin). Exposed for diagnostics. */
+export const API_BASE = BASE;
+
 /** One error shape for every failure: network, DRF validation (`errors`) or `detail`. */
 export class ApiError extends Error {
   readonly status: number;
@@ -79,11 +85,22 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   if (res.status === 204) return undefined as T;
   const text = await res.text();
+  const isJson = (res.headers.get("content-type") ?? "").includes("application/json");
   let body: unknown = null;
+  let parsed = false;
   try {
     body = text ? JSON.parse(text) : null;
+    parsed = true;
   } catch {
     body = text;
+  }
+  // A 2xx that isn't JSON means we reached something other than the API (e.g. the frontend host's
+  // index.html when VITE_API_BASE_URL is missing, or a proxy page). Never treat that as data.
+  if (res.ok && (!isJson || !parsed)) {
+    throw new ApiError(0, NOT_API_MESSAGE, {}, null);
+  }
+  if (!res.ok && !isJson && res.status >= 500) {
+    throw new ApiError(res.status, "The ProteinIQ server is unavailable or starting up. Try again in a moment.", {}, null);
   }
   if (!res.ok) {
     const errors = (body as { errors?: unknown } | null)?.errors;

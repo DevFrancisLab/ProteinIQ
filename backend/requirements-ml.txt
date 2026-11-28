@@ -1,0 +1,12 @@
+# Offline ML reports and benchmarks only (judge_benchmark, dataset_analysis, model_comparison, ...).
+# Not imported by the API at runtime and NOT installed on Render.
+#   pip install -r requirements.txt -r requirements-ml.txt
+-r requirements.txt
+matplotlib>=3.10,<4
+seaborn>=0.13,<1
+xgboost>=3,<4
+lightgbm>=4,<5
+shap>=0.46,<1
+# Optional Bedrock adapter (ml_engine/bedrock_agent.py). Without it (and without AWS credentials)
+# the /analysis/agent/ endpoint uses its built-in local fallback. AWS is not part of the deployment.
+boto3>=1.35,<2

@@ -1,9 +1,11 @@
 from django.db.models import Count, Sum
 from rest_framework import generics, serializers, status
-from rest_framework.decorators import api_view, parser_classes
+from rest_framework.decorators import api_view, parser_classes, permission_classes, throttle_classes
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
+
+from config.throttles import ImportThrottle, ResearchUnlocked, WriteThrottle
 
 from . import importer
 from .models import ConsumerResponse, ResearchDataset
@@ -85,6 +87,8 @@ def summary(request):
 
 @api_view(["POST"])
 @parser_classes([MultiPartParser, FormParser])
+@permission_classes([ResearchUnlocked])
+@throttle_classes([WriteThrottle, ImportThrottle])
 def import_csv(request):
     form = ImportFormSerializer(data=request.data)
     form.is_valid(raise_exception=True)
@@ -134,6 +138,7 @@ class DatasetList(generics.ListAPIView):
 
 
 class DatasetDetail(generics.RetrieveDestroyAPIView):
+    permission_classes = [ResearchUnlocked]
     queryset = ResearchDataset.objects.all()
     serializer_class = DatasetSerializer
 
