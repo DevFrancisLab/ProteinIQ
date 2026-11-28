@@ -5,17 +5,21 @@
  */
 import type {
   AnalysisHistoryItem,
+  AgentInsight,
   CompareRequest,
   CompareResponse,
   Concept,
   ConceptInput,
   ConceptMetadata,
+  DashboardSummary,
   FieldChoice,
   Health,
   ModelInfo,
   Paginated,
   ProductIdea,
   ProductIdeaInput,
+  ResearchImportResult,
+  ResearchSummary,
 } from "../types/api";
 
 const BASE = `${(import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "")}/api/v1`;
@@ -76,9 +80,14 @@ export function errorMessage(status: number, body: unknown): string {
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   let res: Response;
   try {
+    const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
     res = await fetch(`${BASE}${path}`, {
       ...init,
-      headers: { Accept: "application/json", ...(init.body ? { "Content-Type": "application/json" } : {}), ...init.headers },
+      headers: {
+        Accept: "application/json",
+        ...(init.body && !isFormData ? { "Content-Type": "application/json" } : {}),
+        ...init.headers,
+      },
     });
   } catch {
     throw new ApiError(0, "Can't reach the ProteinIQ server. Check your connection and try again.");
@@ -118,8 +127,16 @@ function choices(meta: Record<string, { choices?: FieldChoice[]; min_value?: num
 export const api = {
   health: () => request<Health>("/health/"),
 
-  listProducts: () => request<Paginated<ProductIdea>>("/products/"),
+  listProducts: (filters: { q?: string; status?: ProductIdea["status"] } = {}) => {
+    const params = new URLSearchParams();
+    if (filters.q) params.set("q", filters.q);
+    if (filters.status) params.set("status", filters.status);
+    const query = params.size ? `?${params.toString()}` : "";
+    return request<Paginated<ProductIdea>>(`/products/${query}`);
+  },
   createProduct: (data: ProductIdeaInput) => request<ProductIdea>("/products/", json("POST", data)),
+  updateProduct: (id: number, data: Partial<ProductIdeaInput>) =>
+    request<ProductIdea>(`/products/${id}/`, json("PATCH", data)),
 
   listConcepts: (productIdea: number) => request<Paginated<Concept>>(`/concepts/?product_idea=${productIdea}`),
   createConcept: (data: ConceptInput) => request<Concept>("/concepts/", json("POST", data)),
@@ -144,7 +161,29 @@ export const api = {
   },
 
   model: () => request<ModelInfo>("/analysis/model/"),
+  dashboard: () => request<DashboardSummary>("/analysis/dashboard/"),
+  agent: (query: string) => request<AgentInsight>("/analysis/agent/", json("POST", { query })),
   compare: (data: CompareRequest) => request<CompareResponse>("/analysis/compare/", json("POST", data)),
   history: (productIdea?: number) =>
     request<Paginated<AnalysisHistoryItem>>(`/analysis/history/${productIdea ? `?product_idea=${productIdea}` : ""}`),
+  researchSummary: () => request<ResearchSummary>("/research/summary/"),
+  importResearch: (data: {
+    file: File;
+    name: string;
+    data_type: ResearchSummary["datasets"][number]["data_type"];
+    source: string;
+    source_citation?: string;
+    commit?: boolean;
+    allow_partial?: boolean;
+  }) => {
+    const body = new FormData();
+    body.append("file", data.file);
+    body.append("name", data.name);
+    body.append("data_type", data.data_type);
+    body.append("source", data.source);
+    if (data.source_citation) body.append("source_citation", data.source_citation);
+    body.append("commit", String(data.commit ?? false));
+    body.append("allow_partial", String(data.allow_partial ?? false));
+    return request<ResearchImportResult>("/research/import/", { method: "POST", body });
+  },
 };

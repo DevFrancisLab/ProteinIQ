@@ -76,6 +76,70 @@ export interface DataSource {
   collection_method?: string;
 }
 
+export interface ResearchDataset {
+  id: number;
+  name: string;
+  data_type: DataType;
+  source: string;
+  source_citation: string;
+  design_version: string;
+  collection_method: string;
+  imported_at: string;
+  n_respondents: number;
+  n_tasks: number;
+  validation_status: "valid" | "valid_with_warnings" | "partial";
+  metadata: Record<string, unknown>;
+}
+
+export interface ResearchSummary {
+  datasets: ResearchDataset[];
+  respondents_by_type: Record<DataType, number>;
+  coverage: {
+    respondents_all_datasets: number;
+    tasks_all_datasets: number;
+    dataset_id?: number;
+    respondents?: number;
+    tasks?: number;
+    none_rate?: number | null;
+    levels?: Record<string, Record<string, number>>;
+  };
+  training_readiness: {
+    ready: boolean;
+    checks: Array<{ name: string; passed: boolean; message: string; required?: number; actual?: number }>;
+  };
+  active_model: { version: string; dataset_id: number; data_type: DataType; trained_at: string } | null;
+}
+
+export interface ResearchImportResult {
+  committed: boolean;
+  dataset_id: number | null;
+  rows_read: number;
+  valid: number;
+  rejected: number;
+  data_type: DataType;
+  errors: Array<{ row: number; column: string | null; message: string }>;
+  warnings: Array<{ row: number; column: string | null; message: string }>;
+  dropped_columns: string[];
+  ignored_columns: string[];
+  coverage: { respondents: number; tasks?: number; none_rate?: number | null };
+  preview: Array<{
+    row: number;
+    status: "valid" | "warning" | "rejected";
+    values: Record<string, string>;
+    messages: string[];
+  }>;
+}
+
+export interface DashboardSummary {
+  datasets: number;
+  respondents: number;
+  choice_tasks: number;
+  analysis_runs: number;
+  active_model: string | null;
+  synthetic_runs: number;
+  real_runs: number;
+}
+
 export interface MetricSet {
   log_loss: number;
   top1_accuracy: number;
@@ -185,4 +249,52 @@ export interface AnalysisHistoryItem {
   concept_names: string[];
   top_concept: string;
   top_probability: number;
+}
+
+export interface AgentEvidence {
+  model: {
+    version: string;
+    type: string;
+    data_source: DataSource;
+    evaluation: Evaluation;
+    coefficients: Record<string, number>;
+    attribute_importance: AttributeImportance[];
+    part_worths: PartWorth[];
+    caveats: string[];
+  } | null;
+  latest_analysis: {
+    analysis_id: number;
+    created_at: string;
+    concepts: Array<{ name: string; attributes: Record<string, string | number | null> }>;
+    results: Array<{ name: string; choice_probability: number; contributions: Contribution[] }>;
+    none_probability: number;
+    recommendations: Recommendation[];
+    caveats: string[];
+  } | null;
+  segments: {
+    method: string;
+    n_respondents: number;
+    k: number;
+    segments: Array<{ segment: number; n_respondents: number; share: number; mean_profile: Record<string, number> }>;
+  } | null;
+  digital_twin: {
+    method: string;
+    n_sims: number;
+    shares: Array<{ name: string; median_share: number; lower_95: number; upper_95: number }>;
+    caveat: string;
+  } | null;
+  respondent_bootstrap: {
+    method: string;
+    n_bootstrap: number;
+    shares: Array<{ name: string; adoption_probability: number; lower_95: number; upper_95: number }>;
+  } | null;
+  caveats: string[];
+}
+
+export interface AgentInsight {
+  provider: "openai" | "bedrock" | "local" | "local_fallback";
+  model_id?: string;
+  answer: string;
+  evidence: AgentEvidence;
+  sources: string[];
 }

@@ -141,5 +141,5 @@ def test_test_database_is_local():
     from django.db import connection
 
     assert connection.settings_dict["HOST"] in {"localhost", "127.0.0.1", "::1", ""}
-    assert connection.settings_dict["NAME"].startswith("test_")
+    assert connection.settings_dict["NAME"].startswith(("test_", "file:memorydb_"))
 

@@ -7,6 +7,10 @@ import { CardSkeleton } from "./components/ui/States";
 
 const Styleguide = lazy(() => import("./pages/styleguide/Styleguide"));
 const StudioPage = lazy(() => import("./pages/studio/StudioPage"));
+const InsightsPage = lazy(() => import("./pages/insights/InsightsPage"));
+const WorkspacePage = lazy(() => import("./pages/workspace/WorkspacePage"));
+const ProductIdeasPage = lazy(() => import("./pages/ideas/ProductIdeasPage"));
+const ConsumerResearchPage = lazy(() => import("./pages/research/ConsumerResearchPage"));
 
 /** Placeholder for pages that are intentionally not built until the style guide is approved. */
 function NotBuilt() {
@@ -37,7 +41,11 @@ export default function App() {
     >
       <Routes>
         <Route path="/" element={<Navigate to="/studio" replace />} />
+        <Route path="/workspace" element={<WorkspacePage />} />
+        <Route path="/ideas" element={<ProductIdeasPage />} />
         <Route path="/studio" element={<StudioPage />} />
+        <Route path="/insights" element={<InsightsPage />} />
+        <Route path="/research" element={<ConsumerResearchPage />} />
         <Route path="/styleguide" element={<Styleguide />} />
         <Route path="*" element={<NotBuilt />} />
       </Routes>

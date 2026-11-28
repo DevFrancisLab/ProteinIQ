@@ -58,4 +58,56 @@ describe("API client response handling", () => {
     vi.stubGlobal("fetch", respond(204, "", "text/plain"));
     await expect(api.deleteConcept(1)).resolves.toBeUndefined();
   });
+
+  it("sends insight questions to the analysis agent", async () => {
+    const body = {
+      provider: "local",
+      answer: "The active model is ready.",
+      evidence: {
+        model: null,
+        latest_analysis: null,
+        segments: null,
+        digital_twin: null,
+        respondent_bootstrap: null,
+        caveats: [],
+      },
+      sources: ["active model"],
+    };
+    const f = respond(200, JSON.stringify(body), "application/json");
+    vi.stubGlobal("fetch", f);
+    await expect(api.agent("Explain the model")).resolves.toMatchObject(body);
+    expect(f.mock.calls[0][0]).toBe(`${API_BASE}/analysis/agent/`);
+    expect(f.mock.calls[0][1]).toMatchObject({
+      method: "POST",
+      body: JSON.stringify({ query: "Explain the model" }),
+    });
+  });
+
+  it("keeps FormData multipart boundaries under the browser's control", async () => {
+    const body = {
+      committed: false,
+      dataset_id: null,
+      rows_read: 1,
+      valid: 1,
+      rejected: 0,
+      data_type: "real",
+      errors: [],
+      warnings: [],
+      dropped_columns: [],
+      ignored_columns: [],
+      coverage: { respondents: 1, tasks: 8 },
+      preview: [],
+    };
+    const f = respond(200, JSON.stringify(body), "application/json");
+    vi.stubGlobal("fetch", f);
+    await api.importResearch({
+      file: new File(["respondent_code,block"], "survey.csv", { type: "text/csv" }),
+      name: "Pilot responses",
+      data_type: "real",
+      source: "Pilot panel",
+    });
+    const request = f.mock.calls[0][1] as RequestInit;
+    expect(request.body).toBeInstanceOf(FormData);
+    expect(request.headers).not.toHaveProperty("Content-Type");
+  });
 });

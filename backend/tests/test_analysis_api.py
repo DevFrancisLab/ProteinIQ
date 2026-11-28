@@ -1,4 +1,5 @@
 import pytest
+from unittest.mock import patch
 
 from products.models import ProductConcept
 
@@ -113,3 +114,61 @@ def test_analysis_history_ordering(client, trained_model):
     client.post("/api/v1/analysis/compare/", {"concepts": [B, C]}, format="json")
     results = client.get("/api/v1/analysis/history/").json()["results"]
     assert [r["concept_names"][0] for r in results] == [B["name"], A["name"]]
+
+
+def test_agent_uses_active_model_comparison_segments_and_digital_twin(client, trained_model):
+    comparison = client.post("/api/v1/analysis/compare/", {"concepts": [A, B]}, format="json").json()
+    captured = {}
+
+    def fake_llm(query, evidence, retrieved_context):
+        captured.update(evidence)
+        return {"provider": "local", "answer": "Grounded answer.", "evidence": evidence, "sources": []}
+
+    with patch("analysis.views.retrieve", return_value=[]), patch(
+        "analysis.views.llm_recommendation", side_effect=fake_llm
+    ):
+        response = client.post(
+            "/api/v1/analysis/agent/",
+            {"query": "Explain the latest concept comparison."},
+            format="json",
+        )
+
+    assert response.status_code == 200
+    assert response.json()["answer"] == "Grounded answer."
+    assert captured["model"]["version"] == trained_model.version
+    assert captured["model"]["attribute_importance"]
+    assert captured["latest_analysis"]["analysis_id"] == comparison["analysis_id"]
+    assert captured["segments"]["n_respondents"] == 120
+    assert captured["digital_twin"]["n_sims"] == 250
+    assert captured["respondent_bootstrap"]["n_bootstrap"] == 100
+    assert any("analysis run" in source for source in response.json()["sources"])
+
+
+def test_agent_without_active_model_returns_clear_local_guidance(client, db, monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "local")
+    with patch("analysis.views.retrieve", return_value=[]):
+        response = client.post(
+            "/api/v1/analysis/agent/",
+            {"query": "What should I ask?"},
+            format="json",
+        )
+
+    body = response.json()
+    assert response.status_code == 200
+    assert body["provider"] == "local"
+    assert "Train a choice model" in body["answer"]
+    assert body["evidence"]["model"] is None
+
+
+def test_agent_returns_configuration_error_when_openai_key_is_missing(client, db, monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    with patch("analysis.views.retrieve", return_value=[]):
+        response = client.post(
+            "/api/v1/analysis/agent/",
+            {"query": "Explain the model."},
+            format="json",
+        )
+
+    assert response.status_code == 503
+    assert "OPENAI_API_KEY" in response.json()["detail"]

@@ -18,8 +18,9 @@ from config.throttles import (
 )
 
 from . import services
+from .insights import build_insight_evidence
 from .models import AnalysisRun, ModelVersion
-from ml_engine.bedrock_agent import bedrock_recommendation
+from ml_engine.bedrock_agent import LLMConfigurationError, LLMProviderError, llm_recommendation
 from ml_engine.digital_twin import market_simulation, segment_choice_profiles
 from ml_engine.digital_twin import bootstrap_choice_shares
 from ml_engine.knowledge_base import retrieve
@@ -341,21 +342,13 @@ class AgentSerializer(serializers.Serializer):
 def agent(request):
     ser = AgentSerializer(data=request.data)
     ser.is_valid(raise_exception=True)
-    evidence = {}
-    try:
-        mv, trained = services.active_model()
-        evidence = {
-            "model_version": mv.version,
-            "data_source": data_source(mv.dataset),
-            "evaluation": mv.evaluation,
-            "coefficients": trained.coefficients(),
-        }
-    except services.NoActiveModel:
-        evidence = {"active_model": None, "requirement": "Train a model before recommendation."}
+    evidence, evidence_sources = build_insight_evidence()
     retrieved = retrieve(ser.validated_data["query"])
-    answer = bedrock_recommendation(
-        ser.validated_data["query"],
-        evidence,
-        retrieved,
-    )
+    try:
+        answer = llm_recommendation(ser.validated_data["query"], evidence, retrieved)
+    except LLMConfigurationError as exc:
+        return Response({"detail": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    except LLMProviderError as exc:
+        return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
+    answer["sources"] = list(dict.fromkeys(answer["sources"] + evidence_sources))
     return Response(answer)
